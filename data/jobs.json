@@ -1,0 +1,57 @@
+[
+  {
+    "id": 1,
+    "title": "Frontend Developer",
+    "company": "TechCorp",
+    "skills": [
+      "javascript",
+      "react",
+      "html",
+      "css"
+    ]
+  },
+  {
+    "id": 2,
+    "title": "Backend Developer",
+    "company": "DataSystems",
+    "skills": [
+      "python",
+      "django",
+      "rest",
+      "sql"
+    ]
+  },
+  {
+    "id": 3,
+    "title": "Data Analyst Intern",
+    "company": "InsightLabs",
+    "skills": [
+      "python",
+      "sql",
+      "excel",
+      "statistics"
+    ]
+  },
+  {
+    "id": 4,
+    "title": "Cloud Engineer",
+    "company": "Cloudify",
+    "skills": [
+      "aws",
+      "docker",
+      "kubernetes",
+      "linux"
+    ]
+  },
+  {
+    "id": 5,
+    "title": "QA Engineer",
+    "company": "QualityFirst",
+    "skills": [
+      "testing",
+      "selenium",
+      "python",
+      "automation"
+    ]
+  }
+]

@@ -1,0 +1,153 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>AI Career Connect - Max Demo</title>
+  <style>
+    body{font-family: Arial, sans-serif; max-width:1000px; margin:20px auto; padding:10px;}
+    textarea{width:100%;height:120px;}
+    input, button, select{padding:8px; margin:6px 0;}
+    .box{border:1px solid #ddd;padding:12px;border-radius:6px;margin:8px 0;}
+    .skill{display:inline-block;background:#eef;padding:6px;margin:4px;border-radius:4px}
+  </style>
+</head>
+<body>
+  <h2>AI Career Connect - Max Demo</h2>
+
+  <div class="box">
+    <h3>Register</h3>
+    <input id="name" placeholder="Your name"><br>
+    <input id="email" placeholder="email@example.com"><br>
+    <button onclick="register()">Register</button>
+    <div id="regmsg"></div>
+  </div>
+
+  <div class="box">
+    <h3>Upload Resume (paste text)</h3>
+    <input id="email2" placeholder="email used at register"><br>
+    <textarea id="resume"></textarea><br>
+    <button onclick="uploadResume()">Upload & Analyze</button>
+    <div id="skills"></div>
+    <div id="matches"></div>
+  </div>
+
+  <div class="box">
+    <h3>ATS Resume Score</h3>
+    <select id="jobselect"><option value="">--Select Job (optional)--</option></select><br>
+    <textarea id="ats_resume" placeholder="Paste resume text to score"></textarea><br>
+    <button onclick="scoreATS()">Get ATS Score</button>
+    <div id="ats_result"></div>
+  </div>
+
+  <div class="box">
+    <h3>Generate ATS-friendly Resume</h3>
+    <input id="g_name" placeholder="Name"><br>
+    <input id="g_email" placeholder="Email"><br>
+    <input id="g_summary" placeholder="Professional summary"><br>
+    <input id="g_skills" placeholder="Skills (comma separated)"><br>
+    <textarea id="g_exp" placeholder="Experience text"></textarea><br>
+    <input id="g_edu" placeholder="Education"><br>
+    <button onclick="generateResume()">Generate Resume</button>
+    <pre id="gen_resume"></pre>
+  </div>
+
+  <div class="box">
+    <h3>Mock Interview</h3>
+    <div id="questions"></div>
+    <textarea id="answer"></textarea><br>
+    <input id="q_select" placeholder="Enter QID"><br>
+    <input id="ans_email" placeholder="Your email"><br>
+    <button onclick="submitAnswer()">Submit Answer</button>
+    <div id="ans_result"></div>
+  </div>
+
+  <div class="box">
+    <h3>Career Chat (Guidance)</h3>
+    <input id="chatmsg" placeholder="Ask e.g., internship, resume, skills"><br>
+    <button onclick="sendChat()">Ask</button>
+    <div id="chatreply"></div>
+  </div>
+
+<script>
+async function loadJobs(){
+  let res=await fetch('/api/jobs');
+  let j=await res.json();
+  let sel=document.getElementById('jobselect');
+  j.forEach(job=> sel.innerHTML += `<option value="${job.id}">${job.title} at ${job.company}</option>`);
+  let html='';
+  j.forEach(job=> html += '<div><b>'+job.title+'</b> at '+job.company+'<br>Skills: '+job.skills.join(', ')+'</div><hr>');
+  document.getElementById('jobsbox') && (document.getElementById('jobsbox').innerHTML = html);
+  // load questions
+  let qres = await fetch('/api/mock_questions');
+  let qj = await qres.json();
+  let qhtml = '<ul>';
+  qj.forEach(q=> qhtml += `<li><b>Q${q.id}:</b> ${q.q} (keywords: ${q.keywords.join(', ')})</li>`);
+  qhtml += '</ul>';
+  document.getElementById('questions').innerHTML = qhtml;
+}
+
+async function register(){
+  let name=document.getElementById('name').value;
+  let email=document.getElementById('email').value;
+  let res=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email})});
+  let j=await res.json();
+  document.getElementById('regmsg').innerText = j.message || JSON.stringify(j);
+}
+
+async function uploadResume(){
+  let email=document.getElementById('email2').value;
+  let resume=document.getElementById('resume').value;
+  let res=await fetch('/api/upload_resume',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,resume_text:resume})});
+  let j=await res.json();
+  if(j.error){ alert(j.error); return; }
+  document.getElementById('skills').innerHTML = '<b>Detected skills:</b> ' + j.skills.map(s=>'<span class="skill">'+s+'</span>').join(' ');
+  let html='<h4>Job Matches</h4>';
+  j.matches.forEach(m=>{
+    html += '<div><b>'+m.job.title+'</b> at '+m.job.company+' - score: '+m.score+'<br>matched: '+m.match_skills.join(', ')+'</div><hr>';
+  });
+  document.getElementById('matches').innerHTML = html;
+}
+
+async function scoreATS(){
+  let resume=document.getElementById('ats_resume').value;
+  let job_id = document.getElementById('jobselect').value;
+  let body = {resume:resume};
+  if(job_id) body.job_id = Number(job_id);
+  let res = await fetch('/api/ats_score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  let j = await res.json();
+  document.getElementById('ats_result').innerText = 'Score: '+j.score + '\\nMatched: ' + (j.matched||[]).join(', ') + '\\nSuggestions: ' + (j.suggestions||[]).join('; ');
+}
+
+async function generateResume(){
+  let name=document.getElementById('g_name').value;
+  let email=document.getElementById('g_email').value;
+  let summary=document.getElementById('g_summary').value;
+  let skills=document.getElementById('g_skills').value.split(',').map(s=>s.trim()).filter(Boolean);
+  let exp=document.getElementById('g_exp').value;
+  let edu=document.getElementById('g_edu').value;
+  let res=await fetch('/api/generate_resume',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email,summary,skills,experience:exp,education:edu})});
+  let j=await res.json();
+  document.getElementById('gen_resume').innerText = j.resume_text;
+}
+
+async function submitAnswer(){
+  let qid = Number(document.getElementById('q_select').value);
+  let answer = document.getElementById('answer').value;
+  let email = document.getElementById('ans_email').value;
+  let res=await fetch('/api/submit_answer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({qid,answer,email})});
+  let j=await res.json();
+  if(j.error){ alert(j.error); return; }
+  document.getElementById('ans_result').innerText = 'Score: '+j.score + '\\nMatched: ' + (j.matched||[]).join(', ') + '\\nFeedback: ' + (j.feedback||[]).join('; ');
+}
+
+async function sendChat(){
+  let msg=document.getElementById('chatmsg').value;
+  let res=await fetch('/api/career_chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg})});
+  let j=await res.json();
+  document.getElementById('chatreply').innerText = j.reply;
+}
+
+loadJobs();
+</script>
+</body>
+</html>
