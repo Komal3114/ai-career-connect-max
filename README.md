@@ -1,4 +1,4 @@
-# AI Career Connect - Max Demo (SIH)
+# AI Career Connect - Max Demo
 
 This enhanced demo includes:
 - Resume skill extraction & job matching
